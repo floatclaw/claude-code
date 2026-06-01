@@ -108,9 +108,8 @@ export function isValidAdvisorModel(model: string): boolean {
 }
 
 export function getInitialAdvisorSetting(): string | undefined {
-  if (!isAdvisorEnabled()) {
-    return undefined
-  }
+  // Server-side advisor requires isAdvisorEnabled(); client-side AdvisorTool
+  // works for all users, so always return the stored setting regardless.
   return getInitialSettings().advisorModel
 }
 

@@ -149,6 +149,7 @@ import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/grow
 import type { AgentId } from 'src/types/ids.js'
 import {
   ADVISOR_TOOL_INSTRUCTIONS,
+  getAdvisorMode,
   getExperimentAdvisorModels,
   isAdvisorEnabled,
   isValidAdvisorModel,
@@ -1365,6 +1366,13 @@ async function* queryModel(
       }),
       ...systemPrompt,
       ...(advisorModel ? [ADVISOR_TOOL_INSTRUCTIONS] : []),
+      // Client-side advisor: inject the same instructions when AdvisorTool is active
+      ...(
+        !advisorModel &&
+        getAdvisorMode(options.model, options.advisorModel).type === 'client'
+          ? [ADVISOR_TOOL_INSTRUCTIONS]
+          : []
+      ),
       ...(injectChromeHere ? [CHROME_TOOL_SEARCH_INSTRUCTIONS] : []),
     ].filter(Boolean),
   )
