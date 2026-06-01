@@ -15,12 +15,6 @@ import {
   ADVISOR_TOOL_PROMPT,
 } from './prompt.js'
 
-/**
- * Number of recent messages to include in the advisor context (in addition to
- * the first message which carries the original task description).
- */
-const ADVISOR_CONTEXT_WINDOW = 20
-
 const inputSchema = z.object({
   reason: z.string().describe(
     'Why you need advisor guidance and what situation you are in right now',
@@ -83,19 +77,8 @@ export const AdvisorTool = buildTool({
       }
     }
 
-    // Compress context: first message (original task) + recent ADVISOR_CONTEXT_WINDOW messages
-    const allMessages = context.messages
-    const firstMessage = allMessages[0]
-    const recentMessages = allMessages.slice(-ADVISOR_CONTEXT_WINDOW)
-
-    // Deduplicate: if first message is already in recentMessages, don't add twice
-    const messagesToSend =
-      firstMessage && !recentMessages.includes(firstMessage)
-        ? [firstMessage, ...recentMessages]
-        : recentMessages
-
     const normalizedMessages = normalizeMessagesForAPI(
-      messagesToSend,
+      context.messages,
       context.options.tools,
     )
 
