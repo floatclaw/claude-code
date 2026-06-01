@@ -69,7 +69,9 @@ export function isAdvisorEnabled(): boolean {
 }
 
 export function canUserConfigureAdvisor(): boolean {
-  return isAdvisorEnabled() && (getAdvisorConfig().canUserConfigure ?? false)
+  // Client-side AdvisorTool is available to all users regardless of provider or
+  // GrowthBook rollout, so configuration is always allowed.
+  return true
 }
 
 export function getExperimentAdvisorModels():
@@ -143,3 +145,34 @@ On tasks longer than a few steps, call advisor at least once before committing t
 Give the advice serious weight. If you follow a step and it fails empirically, or you have primary-source evidence that contradicts a specific claim (the file says X, the code does Y), adapt. A passing self-test is not evidence the advice is wrong -- it's evidence your test doesn't check what the advice is checking.
 
 If you've already retrieved data pointing one way and the advisor points another: don't silently switch. Surface the conflict in one more advisor call -- "I found X, you suggest Y, which constraint breaks the tie?" The advisor saw your evidence but may have underweighted it; a reconcile call is cheaper than committing to the wrong branch.`
+
+export type AdvisorMode =
+  | { type: 'server'; advisorModel: string }
+  | { type: 'client'; advisorModel: string }
+  | { type: 'disabled' }
+
+/**
+ * Determines which advisor implementation to use.
+ * Prefers the server-side implementation when all conditions are met;
+ * falls back to the client-side AdvisorTool otherwise.
+ *
+ * Note: isAdvisorEnabled() gates only the server-side path. The client-side
+ * AdvisorTool is always available when advisorModel is set, regardless of
+ * the GrowthBook feature flag or provider type.
+ */
+export function getAdvisorMode(
+  baseModel: string,
+  advisorModel: string | undefined,
+): AdvisorMode {
+  if (!advisorModel) return { type: 'disabled' }
+
+  if (
+    isAdvisorEnabled() &&
+    modelSupportsAdvisor(baseModel) &&
+    isValidAdvisorModel(advisorModel)
+  ) {
+    return { type: 'server', advisorModel }
+  }
+
+  return { type: 'client', advisorModel }
+}

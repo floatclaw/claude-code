@@ -248,6 +248,12 @@ export type ToolUseContext = {
    *  Used by speculation for overlay file path rewriting. */
   requireCanUseTool?: boolean
   messages: Message[]
+  /**
+   * Tracks how many times AdvisorTool has been called in this query() turn.
+   * Lifecycle matches one user message → Claude response cycle.
+   * Used to enforce advisorMaxUses limit in AdvisorTool.call().
+   */
+  advisorUseCount?: number
   fileReadingLimits?: {
     maxTokens?: number
     maxSizeBytes?: number

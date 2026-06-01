@@ -7,4 +7,4 @@ coverage
 .idea
 .vscode
 *.suo
-*.lock
+*.lock.claude/settings.json

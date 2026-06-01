@@ -713,6 +713,12 @@ export const SettingsSchema = lazySchema(() =>
         .string()
         .optional()
         .describe('Advisor model for the server-side advisor tool.'),
+      advisorMaxUses: z
+        .number()
+        .optional()
+        .describe(
+          'Maximum number of advisor calls per task (0 = unlimited, default 3). Client-side advisor only.',
+        ),
       fastMode: z
         .boolean()
         .optional()

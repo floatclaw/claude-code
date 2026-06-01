@@ -1,10 +1,6 @@
 import type { Command } from '../commands.js'
 import type { LocalCommandCall } from '../types/command.js'
-import {
-  canUserConfigureAdvisor,
-  isValidAdvisorModel,
-  modelSupportsAdvisor,
-} from '../utils/advisor.js'
+import { canUserConfigureAdvisor } from '../utils/advisor.js'
 import {
   getDefaultMainLoopModelSetting,
   normalizeModelStringForAPI,
@@ -26,12 +22,6 @@ const call: LocalCommandCall = async (args, context) => {
         type: 'text',
         value:
           'Advisor: not set\nUse "/advisor <model>" to enable (e.g. "/advisor opus").',
-      }
-    }
-    if (!modelSupportsAdvisor(baseModel)) {
-      return {
-        type: 'text',
-        value: `Advisor: ${current} (inactive)\nThe current model (${baseModel}) does not support advisors.`,
       }
     }
     return {
@@ -67,25 +57,11 @@ const call: LocalCommandCall = async (args, context) => {
     }
   }
 
-  if (!isValidAdvisorModel(resolvedModel)) {
-    return {
-      type: 'text',
-      value: `The model ${arg} (${resolvedModel}) cannot be used as an advisor`,
-    }
-  }
-
   context.setAppState(s => {
     if (s.advisorModel === normalizedModel) return s
     return { ...s, advisorModel: normalizedModel }
   })
   updateSettingsForSource('userSettings', { advisorModel: normalizedModel })
-
-  if (!modelSupportsAdvisor(baseModel)) {
-    return {
-      type: 'text',
-      value: `Advisor set to ${normalizedModel}.\nNote: Your current model (${baseModel}) does not support advisors. Switch to a supported model to use the advisor.`,
-    }
-  }
 
   return {
     type: 'text',
