@@ -10,6 +10,7 @@ import {
   normalizeModelStringForAPI,
   parseUserSpecifiedModel,
 } from '../utils/model/model.js'
+import { validateModel } from '../utils/model/validateModel.js'
 import { updateSettingsForSource } from '../utils/settings/settings.js'
 
 const call: LocalCommandCall = async (args, context) => {
@@ -56,6 +57,15 @@ const call: LocalCommandCall = async (args, context) => {
 
   const normalizedModel = normalizeModelStringForAPI(arg)
   const resolvedModel = parseUserSpecifiedModel(arg)
+  const { valid, error } = await validateModel(resolvedModel)
+  if (!valid) {
+    return {
+      type: 'text',
+      value: error
+        ? `Invalid advisor model: ${error}`
+        : `Unknown model: ${arg} (${resolvedModel})`,
+    }
+  }
 
   if (!isValidAdvisorModel(resolvedModel)) {
     return {
