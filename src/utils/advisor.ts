@@ -65,10 +65,15 @@ export function isAdvisorEnabled(): boolean {
   if (!shouldIncludeFirstPartyOnlyBetas()) {
     return false
   }
+  // 原实现依赖 GrowthBook（Anthropic 内部灰度服务）返回 enabled: true，
+  // 开源版本无法访问 GrowthBook，因此直接返回 true，
+  // 让所有直连 Anthropic API 的用户都能使用服务端 advisor 功能。
   return true
 }
 
 export function canUserConfigureAdvisor(): boolean {
+  // 原实现同样依赖 GrowthBook 的 canUserConfigure 字段，
+  // 开源版本直接返回 true，让 /advisor 命令对所有用户可见。
   return true
 }
 
@@ -84,8 +89,8 @@ export function getExperimentAdvisorModels():
     : undefined
 }
 
-// @[MODEL LAUNCH]: Add the new model if it supports the advisor tool.
-// Checks whether the main loop model supports calling the advisor tool.
+// 原实现只支持固定版本（opus-4-6、sonnet-4-6），每次新模型发布都需要手动更新。
+// 改为匹配所有 claude 模型，由 API 侧负责最终校验，避免频繁维护白名单。
 export function modelSupportsAdvisor(model: string): boolean {
   return model.toLowerCase().includes('claude')
 }
