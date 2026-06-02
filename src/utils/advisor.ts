@@ -65,6 +65,11 @@ export function isAdvisorEnabled(): boolean {
   if (!shouldIncludeFirstPartyOnlyBetas()) {
     return false
   }
+  // Allow bypassing GrowthBook gate via env var, enabling the server-side
+  // advisor path for users outside Anthropic's rollout.
+  if (isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_ADVISOR)) {
+    return true
+  }
   return getAdvisorConfig().enabled ?? false
 }
 
@@ -108,8 +113,9 @@ export function isValidAdvisorModel(model: string): boolean {
 }
 
 export function getInitialAdvisorSetting(): string | undefined {
-  // Server-side advisor requires isAdvisorEnabled(); client-side AdvisorTool
-  // works for all users, so always return the stored setting regardless.
+  if (!isAdvisorEnabled()) {
+    return undefined
+  }
   return getInitialSettings().advisorModel
 }
 

@@ -2115,14 +2115,11 @@ async function run(): Promise<CommanderCommand> {
     const initialMainLoopModel = getInitialMainLoopModel();
     const resolvedInitialModel = parseUserSpecifiedModel(initialMainLoopModel ?? getDefaultMainLoopModel());
     let advisorModel: string | undefined;
-    {
-      // Server-side advisor requires isAdvisorEnabled(); client-side AdvisorTool
-      // works for all users via canUserConfigureAdvisor() which always returns true.
+    if (isAdvisorEnabled()) {
       const advisorOption = canUserConfigureAdvisor() ? (options as {
         advisor?: string;
       }).advisor : undefined;
-      if (advisorOption && isAdvisorEnabled()) {
-        // Only validate model constraints for server-side path
+      if (advisorOption) {
         logForDebugging(`[AdvisorTool] --advisor ${advisorOption}`);
         if (!modelSupportsAdvisor(resolvedInitialModel)) {
           process.stderr.write(chalk.red(`Error: The model "${resolvedInitialModel}" does not support the advisor tool.\n`));
@@ -2637,7 +2634,7 @@ async function run(): Promise<CommanderCommand> {
         ...(isFastModeEnabled() && {
           fastMode: getInitialFastModeSetting(effectiveModel ?? null)
         }),
-        ...(advisorModel && {
+        ...(isAdvisorEnabled() && advisorModel && {
           advisorModel
         }),
         // kairosEnabled gates the async fire-and-forget path in
@@ -3027,7 +3024,7 @@ async function run(): Promise<CommanderCommand> {
       effortValue: parseEffortValue(options.effort) ?? getInitialEffortSetting(),
       activeOverlays: new Set<string>(),
       fastMode: getInitialFastModeSetting(resolvedInitialModel),
-      ...(advisorModel && {
+      ...(isAdvisorEnabled() && advisorModel && {
         advisorModel
       }),
       // Compute teamContext synchronously to avoid useEffect setState during render.
