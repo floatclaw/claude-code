@@ -1800,6 +1800,24 @@ const isFastMode =
         const params = paramsFromContext(context)
         captureAPIRequest(params, options.querySource) // Capture for bug reports
 
+        // DEBUG: log turn 2 messages in full
+        const msgs = (params as any).messages || []
+        if (msgs.length >= 3) {
+          process.stderr.write(`\n=== TURN 2 MESSAGES (${msgs.length} total) ===\n`)
+          msgs.forEach((m: any, i: number) => {
+            process.stderr.write(`\n[msg ${i}] role=${m.role}\n`)
+            const content = Array.isArray(m.content) ? m.content : [m.content]
+            content.forEach((c: any) => {
+              if (typeof c === 'string') {
+                process.stderr.write(`  text: ${c.slice(0, 200)}\n`)
+              } else {
+                process.stderr.write(`  ${JSON.stringify(c, null, 2).slice(0, 500)}\n`)
+              }
+            })
+          })
+          process.stderr.write(`\n==================\n`)
+        }
+
 
         maxOutputTokens = params.max_tokens
 
