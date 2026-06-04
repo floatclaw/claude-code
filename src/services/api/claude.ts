@@ -1800,6 +1800,7 @@ const isFastMode =
         const params = paramsFromContext(context)
         captureAPIRequest(params, options.querySource) // Capture for bug reports
 
+
         // DEBUG: log turn 2 messages in full
         const msgs = (params as any).messages || []
         if (msgs.length >= 3) {
