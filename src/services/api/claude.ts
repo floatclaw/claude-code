@@ -1398,7 +1398,7 @@ async function* queryModel(
   }
   const allTools = [...toolSchemas, ...extraToolSchemas]
 
-  const isFastMode =
+const isFastMode =
     isFastModeEnabled() &&
     isFastModeAvailable() &&
     !isFastModeCooldown() &&
@@ -1799,6 +1799,7 @@ async function* queryModel(
 
         const params = paramsFromContext(context)
         captureAPIRequest(params, options.querySource) // Capture for bug reports
+
 
         maxOutputTokens = params.max_tokens
 
