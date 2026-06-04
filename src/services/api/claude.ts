@@ -1803,6 +1803,7 @@ const isFastMode =
 
 
 
+
         // DEBUG: log turn 2 messages in full
         const msgs = (params as any).messages || []
         if (msgs.length >= 3) {
