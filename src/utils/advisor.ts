@@ -127,9 +127,12 @@ You have access to an \`advisor\` tool backed by a stronger reviewer model. It t
 
 Call advisor BEFORE substantive work -- before writing code, before committing to an interpretation, before building on an assumption. If the task requires orientation first (finding files, reading code, seeing what's there), do that, then call advisor. Orientation is not substantive work. Writing, editing, and declaring an answer are.
 
-Also call advisor:
-- When you believe the task is complete. BEFORE this call, make your deliverable durable: write the file, stage the change, save the result. The advisor call takes time; if the session ends during it, a durable result persists and an unwritten one doesn't.
-- When stuck -- errors recurring, approach not converging, results that don't fit.
+Also call advisor immediately when you encounter ANY of these situations:
+- You ran the failing test and it STILL fails after your fix
+- You have spent 5+ turns searching without finding the right file or root cause
+- You are unsure which approach to take
+- The same error appears more than once
+- When you believe the task is complete. BEFORE this call, make your deliverable durable: write the file, stage the change, save the result.
 - When considering a change of approach.
 
 On tasks longer than a few steps, call advisor at least once before committing to an approach and once before declaring done. On short reactive tasks where the next action is dictated by tool output you just read, you don't need to keep calling -- the advisor adds most of its value on the first call, before the approach crystallizes.
