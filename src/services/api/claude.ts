@@ -1358,13 +1358,14 @@ async function* queryModel(
   // filter(Boolean) works by converting each element to a boolean - empty strings become false and are filtered out.
   systemPrompt = asSystemPrompt(
     [
+      // Docs say to PREPEND advisor instructions before any other content
+      ...(advisorModel ? [ADVISOR_TOOL_INSTRUCTIONS] : []),
       getAttributionHeader(fingerprint),
       getCLISyspromptPrefix({
         isNonInteractive: options.isNonInteractiveSession,
         hasAppendSystemPrompt: options.hasAppendSystemPrompt,
       }),
       ...systemPrompt,
-      ...(advisorModel ? [ADVISOR_TOOL_INSTRUCTIONS] : []),
       ...(injectChromeHere ? [CHROME_TOOL_SEARCH_INSTRUCTIONS] : []),
     ].filter(Boolean),
   )
@@ -1392,6 +1393,7 @@ async function* queryModel(
       type: 'advisor_20260301',
       name: 'advisor',
       model: advisorModel,
+      max_uses: 3,
     } as unknown as BetaToolUnion)
   }
   const allTools = [...toolSchemas, ...extraToolSchemas]
