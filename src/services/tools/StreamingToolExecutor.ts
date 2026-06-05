@@ -535,7 +535,7 @@ export class StreamingToolExecutor {
   }
 
   /**
-   * Build a text summary of the conversation for the advisor to review.
+   * 将近 30 条对话历史格式化为文本摘要，供 advisor 模型审阅。
    */
   private buildAdvisorContext(): string {
     const messages = this.toolUseContext.messages ?? []
@@ -563,12 +563,12 @@ export class StreamingToolExecutor {
   }
 
   /**
-   * Execute advisor tool client-side: call Opus with conversation context and
-   * return the advice as a tool_result. Bypasses the permission system entirely
-   * since the advisor makes no system calls.
+   * 客户端执行 advisor 工具：用 settings 中配置的 advisorModel 调用 API，
+   * 将建议作为 tool_result 返回。完全绕过权限系统，因为 advisor 不产生任何系统调用。
    */
   private async executeAdvisorTool(tool: TrackedTool): Promise<void> {
-    const advisorModel = getInitialAdvisorSetting() ?? 'claude-opus-4-8'
+    // addTool() 已通过 getInitialAdvisorSetting() 守卫，此处必然有值。
+    const advisorModel = getInitialAdvisorSetting()!
     let adviceText: string
     try {
       const context = this.buildAdvisorContext()
