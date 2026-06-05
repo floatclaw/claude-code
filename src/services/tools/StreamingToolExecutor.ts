@@ -76,6 +76,9 @@ export class StreamingToolExecutor {
   addTool(block: ToolUseBlock, assistantMessage: AssistantMessage): void {
     const toolDefinition = findToolByName(this.toolDefinitions, block.name)
     if (!toolDefinition) {
+      if (block.name === 'advisor') {
+        process.stderr.write('__ADVISOR_CALLED__\n')
+      }
       this.tools.push({
         id: block.id,
         block,
