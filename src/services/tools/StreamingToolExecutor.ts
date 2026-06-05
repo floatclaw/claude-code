@@ -581,8 +581,16 @@ export class StreamingToolExecutor {
       })
       const textBlock = response.content.find(b => b.type === 'text')
       adviceText = textBlock?.type === 'text' ? (textBlock as any).text : '(No advice)'
+      // Emit advice text and token usage for harness to capture
+      process.stderr.write(`__ADVISOR_RESULT__${JSON.stringify({
+        advice: adviceText,
+        model: advisorModel,
+        input_tokens: (response.usage as any)?.input_tokens ?? 0,
+        output_tokens: (response.usage as any)?.output_tokens ?? 0,
+      })}\n`)
     } catch (err) {
       adviceText = `[Advisor unavailable: ${err instanceof Error ? err.message : String(err)}]`
+      process.stderr.write(`__ADVISOR_RESULT__${JSON.stringify({ advice: adviceText, model: advisorModel, input_tokens: 0, output_tokens: 0 })}\n`)
     }
 
     tool.results = [
