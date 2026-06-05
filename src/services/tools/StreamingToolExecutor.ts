@@ -10,6 +10,7 @@ import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import type { AssistantMessage, Message } from '../../types/message.js'
 import { createChildAbortController } from '../../utils/abortController.js'
 import { getInitialAdvisorSetting } from '../../utils/advisor.js'
+import { logForDebugging } from '../../utils/debug.js'
 import { sideQuery } from '../../utils/sideQuery.js'
 import { runToolUse } from './toolExecution.js'
 
@@ -82,6 +83,7 @@ export class StreamingToolExecutor {
       // 普通 tool_use，导致服务端 advisor 永远不会触发。此处拦截后直接通过 sideQuery
       // 调用 advisor 模型，将结果作为 tool_result 返回，让执行模型可以继续正常运行。
       if (block.name === 'advisor' && getInitialAdvisorSetting()) {
+        logForDebugging('[advisor] 客户端拦截到 advisor 调用', { level: 'info' })
         const tool: TrackedTool = {
           id: block.id,
           block,
@@ -584,8 +586,13 @@ export class StreamingToolExecutor {
       })
       const textBlock = response.content.find(b => b.type === 'text')
       adviceText = textBlock?.type === 'text' ? (textBlock as any).text : '(No advice)'
+      logForDebugging(
+        `[advisor] 建议已返回，模型=${advisorModel} input_tokens=${(response.usage as any)?.input_tokens ?? 0} output_tokens=${(response.usage as any)?.output_tokens ?? 0}`,
+        { level: 'info' },
+      )
     } catch (err) {
       adviceText = `[Advisor unavailable: ${err instanceof Error ? err.message : String(err)}]`
+      logForDebugging(`[advisor] 调用失败: ${adviceText}`, { level: 'warn' })
     }
 
     tool.results = [
