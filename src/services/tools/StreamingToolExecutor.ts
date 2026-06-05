@@ -9,6 +9,8 @@ import { findToolByName, type Tools, type ToolUseContext } from '../../Tool.js'
 import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import type { AssistantMessage, Message } from '../../types/message.js'
 import { createChildAbortController } from '../../utils/abortController.js'
+import { getInitialAdvisorSetting } from '../../utils/advisor.js'
+import { sideQuery } from '../../utils/sideQuery.js'
 import { runToolUse } from './toolExecution.js'
 
 type MessageUpdate = {
@@ -76,8 +78,22 @@ export class StreamingToolExecutor {
   addTool(block: ToolUseBlock, assistantMessage: AssistantMessage): void {
     const toolDefinition = findToolByName(this.toolDefinitions, block.name)
     if (!toolDefinition) {
-      if (block.name === 'advisor') {
+      // Client-side advisor handler: intercept tool_use:advisor and call Opus directly,
+      // bypassing the permission system since advisor makes no system calls.
+      if (block.name === 'advisor' && getInitialAdvisorSetting()) {
         process.stderr.write('__ADVISOR_CALLED__\n')
+        const tool: TrackedTool = {
+          id: block.id,
+          block,
+          assistantMessage,
+          status: 'executing',
+          isConcurrencySafe: true,
+          pendingProgress: [],
+        }
+        this.tools.push(tool)
+        this.toolUseContext.setInProgressToolUseIDs(prev => new Set(prev).add(tool.id))
+        tool.promise = this.executeAdvisorTool(tool)
+        return
       }
       this.tools.push({
         id: block.id,
@@ -511,6 +527,79 @@ export class StreamingToolExecutor {
    */
   private hasUnfinishedTools(): boolean {
     return this.tools.some(t => t.status !== 'yielded')
+  }
+
+  /**
+   * Build a text summary of the conversation for the advisor to review.
+   */
+  private buildAdvisorContext(): string {
+    const messages = this.toolUseContext.messages ?? []
+    const parts: string[] = []
+    for (const msg of messages.slice(-30)) {
+      const role = (msg as any).role === 'user' ? 'User/Tools' : 'Assistant'
+      const content = (msg as any).message?.content
+      if (!content) continue
+      const blocks = Array.isArray(content) ? content : [{ type: 'text', text: String(content) }]
+      for (const block of blocks) {
+        if (!block) continue
+        if (block.type === 'text' && (block.text ?? '').trim()) {
+          parts.push(`[${role}]: ${block.text.slice(0, 600)}`)
+        } else if (block.type === 'tool_use') {
+          parts.push(`[Tool: ${block.name}(${JSON.stringify(block.input ?? {}).slice(0, 200)})]`)
+        } else if (block.type === 'tool_result') {
+          const rc = Array.isArray(block.content)
+            ? (block.content as any[]).map((c: any) => c.text ?? '').join('\n')
+            : String(block.content ?? '')
+          if (rc.trim()) parts.push(`[Result]: ${rc.slice(0, 500)}`)
+        }
+      }
+    }
+    return parts.join('\n\n') || '(No context available)'
+  }
+
+  /**
+   * Execute advisor tool client-side: call Opus with conversation context and
+   * return the advice as a tool_result. Bypasses the permission system entirely
+   * since the advisor makes no system calls.
+   */
+  private async executeAdvisorTool(tool: TrackedTool): Promise<void> {
+    const advisorModel = getInitialAdvisorSetting() ?? 'claude-opus-4-8'
+    let adviceText: string
+    try {
+      const context = this.buildAdvisorContext()
+      const response = await sideQuery({
+        model: advisorModel,
+        querySource: 'client_advisor',
+        max_tokens: 4096,
+        signal: this.toolUseContext.abortController.signal,
+        messages: [
+          {
+            role: 'user',
+            content: `Please provide strategic guidance based on the following conversation:\n\n${context}\n\nWhat is the best approach to proceed?`,
+          },
+        ],
+      })
+      const textBlock = response.content.find(b => b.type === 'text')
+      adviceText = textBlock?.type === 'text' ? (textBlock as any).text : '(No advice)'
+    } catch (err) {
+      adviceText = `[Advisor unavailable: ${err instanceof Error ? err.message : String(err)}]`
+    }
+
+    tool.results = [
+      createUserMessage({
+        content: [{
+          type: 'tool_result',
+          tool_use_id: tool.id,
+          content: adviceText,
+        }],
+        toolUseResult: adviceText,
+        sourceToolAssistantUUID: tool.assistantMessage.uuid,
+      }),
+    ]
+    tool.status = 'completed'
+    markToolUseAsComplete(this.toolUseContext, tool.id)
+    this.progressAvailableResolve?.()
+    this.progressAvailableResolve = undefined
   }
 
   /**
