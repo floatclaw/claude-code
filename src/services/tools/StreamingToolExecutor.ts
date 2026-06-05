@@ -78,15 +78,21 @@ export class StreamingToolExecutor {
   addTool(block: ToolUseBlock, assistantMessage: AssistantMessage): void {
     const toolDefinition = findToolByName(this.toolDefinitions, block.name)
     if (!toolDefinition) {
-      // Client-side advisor handler: intercept tool_use:advisor and call Opus directly,
-      // bypassing the permission system since advisor makes no system calls.
+      // Client-side advisor handler: the internal proxy (mcli.sankuai.com) passes
+      // server_tool_use blocks through as plain tool_use, so the server-side advisor
+      // never fires. We intercept here and call the advisor model directly via sideQuery,
+      // then return the response as a tool_result so the execution model continues normally.
       if (block.name === 'advisor' && getInitialAdvisorSetting()) {
+        // Signal to the harness that advisor was invoked (parsed from stderr).
         process.stderr.write('__ADVISOR_CALLED__\n')
         const tool: TrackedTool = {
           id: block.id,
           block,
           assistantMessage,
+          // Use 'executing' instead of 'queued' to bypass processQueue/executeTool,
+          // both of which require a toolDefinition that advisor doesn't have.
           status: 'executing',
+          // Advisor is read-only (no file/shell side effects), safe to run in parallel.
           isConcurrencySafe: true,
           pendingProgress: [],
         }

@@ -1358,7 +1358,9 @@ async function* queryModel(
   // filter(Boolean) works by converting each element to a boolean - empty strings become false and are filtered out.
   systemPrompt = asSystemPrompt(
     [
-      // Docs say to PREPEND advisor instructions before any other content
+      // Advisor instructions must be prepended before the system prompt so the
+      // model internalizes when/how to call advisor before seeing any task context.
+      // Placing them after risks the model overlooking the guidance mid-conversation.
       ...(advisorModel ? [ADVISOR_TOOL_INSTRUCTIONS] : []),
       getAttributionHeader(fingerprint),
       getCLISyspromptPrefix({
@@ -1393,12 +1395,14 @@ async function* queryModel(
       type: 'advisor_20260301',
       name: 'advisor',
       model: advisorModel,
+      // Cap at 3 calls per turn to prevent runaway advisor loops while still
+      // allowing multiple consultations (orientation + pre-write + pre-done).
       max_uses: 3,
     } as unknown as BetaToolUnion)
   }
   const allTools = [...toolSchemas, ...extraToolSchemas]
 
-const isFastMode =
+  const isFastMode =
     isFastModeEnabled() &&
     isFastModeAvailable() &&
     !isFastModeCooldown() &&
@@ -1799,29 +1803,6 @@ const isFastMode =
 
         const params = paramsFromContext(context)
         captureAPIRequest(params, options.querySource) // Capture for bug reports
-
-
-
-
-
-        // DEBUG: log turn 2 messages in full
-        const msgs = (params as any).messages || []
-        if (msgs.length >= 3) {
-          process.stderr.write(`\n=== TURN 2 MESSAGES (${msgs.length} total) ===\n`)
-          msgs.forEach((m: any, i: number) => {
-            process.stderr.write(`\n[msg ${i}] role=${m.role}\n`)
-            const content = Array.isArray(m.content) ? m.content : [m.content]
-            content.forEach((c: any) => {
-              if (typeof c === 'string') {
-                process.stderr.write(`  text: ${c.slice(0, 200)}\n`)
-              } else {
-                process.stderr.write(`  ${JSON.stringify(c, null, 2).slice(0, 500)}\n`)
-              }
-            })
-          })
-          process.stderr.write(`\n==================\n`)
-        }
-
 
         maxOutputTokens = params.max_tokens
 

@@ -95,6 +95,8 @@ export function modelSupportsAdvisor(model: string): boolean {
   return model.toLowerCase().includes('claude')
 }
 
+// 同上，原实现硬编码了支持的 advisor 模型版本列表。
+// 改为匹配所有 claude 模型，与 modelSupportsAdvisor 保持一致。
 export function isValidAdvisorModel(model: string): boolean {
   return model.toLowerCase().includes('claude')
 }
@@ -121,6 +123,10 @@ export function getAdvisorUsage(
   ) as unknown as Array<BetaUsage & { model: string }>
 }
 
+// 原版 "Also call advisor" 只有 3 条宽泛条件，SWE-bench 实验中发现 haiku 模型
+// 不会主动调用 advisor（错误率 66%，advisor_called 均为 0）。
+// 改为列出更具体的触发场景（测试仍失败、搜索 5 轮未找到文件、相同错误出现多次等），
+// 降低模型判断门槛，提高 advisor 实际被调用的概率。
 export const ADVISOR_TOOL_INSTRUCTIONS = `# Advisor Tool
 
 You have access to an \`advisor\` tool backed by a stronger reviewer model. It takes NO parameters -- when you call it, your entire conversation history is automatically forwarded. The advisor sees the task, every tool call you've made, every result you've seen.
