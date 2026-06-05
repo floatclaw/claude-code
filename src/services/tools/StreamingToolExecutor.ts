@@ -78,21 +78,20 @@ export class StreamingToolExecutor {
   addTool(block: ToolUseBlock, assistantMessage: AssistantMessage): void {
     const toolDefinition = findToolByName(this.toolDefinitions, block.name)
     if (!toolDefinition) {
-      // Client-side advisor handler: the internal proxy (mcli.sankuai.com) passes
-      // server_tool_use blocks through as plain tool_use, so the server-side advisor
-      // never fires. We intercept here and call the advisor model directly via sideQuery,
-      // then return the response as a tool_result so the execution model continues normally.
+      // 客户端 advisor 拦截：内部代理（mcli.sankuai.com）会将 server_tool_use 原样透传为
+      // 普通 tool_use，导致服务端 advisor 永远不会触发。此处拦截后直接通过 sideQuery
+      // 调用 advisor 模型，将结果作为 tool_result 返回，让执行模型可以继续正常运行。
       if (block.name === 'advisor' && getInitialAdvisorSetting()) {
-        // Signal to the harness that advisor was invoked (parsed from stderr).
+        // 向 harness 发出信号，表示 advisor 被调用（harness 通过解析 stderr 追踪）。
         process.stderr.write('__ADVISOR_CALLED__\n')
         const tool: TrackedTool = {
           id: block.id,
           block,
           assistantMessage,
-          // Use 'executing' instead of 'queued' to bypass processQueue/executeTool,
-          // both of which require a toolDefinition that advisor doesn't have.
+          // 用 'executing' 而非 'queued'，绕过 processQueue/executeTool——
+          // 二者都需要 toolDefinition，而 advisor 没有对应的本地工具定义。
           status: 'executing',
-          // Advisor is read-only (no file/shell side effects), safe to run in parallel.
+          // advisor 只读（无文件/shell 副作用），可以安全地与其他工具并行执行。
           isConcurrencySafe: true,
           pendingProgress: [],
         }

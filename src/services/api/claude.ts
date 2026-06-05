@@ -1358,9 +1358,8 @@ async function* queryModel(
   // filter(Boolean) works by converting each element to a boolean - empty strings become false and are filtered out.
   systemPrompt = asSystemPrompt(
     [
-      // Advisor instructions must be prepended before the system prompt so the
-      // model internalizes when/how to call advisor before seeing any task context.
-      // Placing them after risks the model overlooking the guidance mid-conversation.
+      // advisor 指令必须放在 system prompt 之前，确保模型在读取任务上下文前
+      // 就已了解何时/如何调用 advisor；放在后面会导致模型在对话中段忽略该指引。
       ...(advisorModel ? [ADVISOR_TOOL_INSTRUCTIONS] : []),
       getAttributionHeader(fingerprint),
       getCLISyspromptPrefix({
@@ -1395,8 +1394,7 @@ async function* queryModel(
       type: 'advisor_20260301',
       name: 'advisor',
       model: advisorModel,
-      // Cap at 3 calls per turn to prevent runaway advisor loops while still
-      // allowing multiple consultations (orientation + pre-write + pre-done).
+      // 每轮最多调用 3 次，避免无限循环，同时允许多次咨询（探索阶段、写代码前、完成前各一次）。
       max_uses: 3,
     } as unknown as BetaToolUnion)
   }
