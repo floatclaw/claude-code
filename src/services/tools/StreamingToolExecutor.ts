@@ -82,8 +82,6 @@ export class StreamingToolExecutor {
       // 普通 tool_use，导致服务端 advisor 永远不会触发。此处拦截后直接通过 sideQuery
       // 调用 advisor 模型，将结果作为 tool_result 返回，让执行模型可以继续正常运行。
       if (block.name === 'advisor' && getInitialAdvisorSetting()) {
-        // 向 harness 发出信号，表示 advisor 被调用（harness 通过解析 stderr 追踪）。
-        process.stderr.write('__ADVISOR_CALLED__\n')
         const tool: TrackedTool = {
           id: block.id,
           block,
@@ -586,16 +584,8 @@ export class StreamingToolExecutor {
       })
       const textBlock = response.content.find(b => b.type === 'text')
       adviceText = textBlock?.type === 'text' ? (textBlock as any).text : '(No advice)'
-      // Emit advice text and token usage for harness to capture
-      process.stderr.write(`__ADVISOR_RESULT__${JSON.stringify({
-        advice: adviceText,
-        model: advisorModel,
-        input_tokens: (response.usage as any)?.input_tokens ?? 0,
-        output_tokens: (response.usage as any)?.output_tokens ?? 0,
-      })}\n`)
     } catch (err) {
       adviceText = `[Advisor unavailable: ${err instanceof Error ? err.message : String(err)}]`
-      process.stderr.write(`__ADVISOR_RESULT__${JSON.stringify({ advice: adviceText, model: advisorModel, input_tokens: 0, output_tokens: 0 })}\n`)
     }
 
     tool.results = [
